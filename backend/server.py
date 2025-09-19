@@ -63,7 +63,7 @@ async def create_module(module: CourseModuleCreate, db=Depends(get_database)):
     try:
         collection = await db.get_collection("course_modules")
         new_module = CourseModule(**module.dict())
-        await collection.insert_one(new_module.dict())
+        await collection.insert_one(new_module.model_dump())
         return new_module
     except Exception as e:
         logging.error(f"Error creating module: {str(e)}")
