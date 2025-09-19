@@ -1,6 +1,10 @@
 from motor.motor_asyncio import AsyncIOMotorClient
 from datetime import datetime
 import os
+from dotenv import load_dotenv
+
+# Load environment variables
+load_dotenv()
 
 class Database:
     client: AsyncIOMotorClient = None
