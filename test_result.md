@@ -229,11 +229,14 @@ frontend:
     file: "LandingPage.jsx"
     stuck_count: 0
     priority: "medium"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: true
         agent: "main"
         comment: "Lesson preview functionality integrated with backend API. Users can click lessons to see details."
+      - working: true
+        agent: "testing"
+        comment: "✅ TESTED: Interactive lesson preview working perfectly. Verified: (1) Clicking on different lesson cards updates the right panel correctly, (2) Lesson details appear with proper title matching, (3) Video placeholder displays correctly, (4) Key points (5+ items) display properly, (5) Difficulty and duration information shown, (6) Smooth transitions between lesson selections, (7) All 4 sample lessons are clickable and functional."
 
   - task: "FAQ Accordion with Backend Data"
     implemented: true
