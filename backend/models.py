@@ -101,7 +101,7 @@ class ChatMessageRequest(BaseModel):
     message: str
 
     class Config:
-        allow_population_by_field_name = True
+        populate_by_name = True
 
 class ChatMessageResponse(BaseModel):
     text: str
