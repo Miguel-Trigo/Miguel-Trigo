@@ -214,7 +214,7 @@ async def send_chat_message(request: ChatMessageRequest, db=Depends(get_database
                 messages=[greeting_message]
             )
             
-            await collection.insert_one(new_session.dict())
+            await collection.insert_one(new_session.model_dump())
             session = new_session.dict()
         
         # Add user message
