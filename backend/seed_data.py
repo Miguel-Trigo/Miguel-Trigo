@@ -207,7 +207,7 @@ async def seed_database():
         curriculum_docs = []
         for module_data in INITIAL_CURRICULUM:
             module = CourseModule(**module_data)
-            curriculum_docs.append(module.dict())
+            curriculum_docs.append(module.model_dump())
         
         if curriculum_docs:
             result = await database.db.course_modules.insert_many(curriculum_docs)
