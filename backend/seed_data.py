@@ -227,7 +227,7 @@ async def seed_database():
         faq_docs = []
         for faq_data in INITIAL_FAQS:
             faq = FAQ(**faq_data)
-            faq_docs.append(faq.dict())
+            faq_docs.append(faq.model_dump())
         
         if faq_docs:
             result = await database.db.faqs.insert_many(faq_docs)
