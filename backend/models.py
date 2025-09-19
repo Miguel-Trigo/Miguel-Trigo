@@ -88,7 +88,7 @@ class ChatSession(BaseModel):
     last_activity: datetime = Field(default_factory=datetime.utcnow, alias="lastActivity")
 
     class Config:
-        allow_population_by_field_name = True
+        populate_by_name = True
 
 class ChatSessionCreate(BaseModel):
     session_id: str = Field(alias="sessionId")
