@@ -165,7 +165,7 @@ async def create_chat_session(db=Depends(get_database)):
             messages=[greeting_message]
         )
         
-        await collection.insert_one(new_session.dict())
+        await collection.insert_one(new_session.model_dump())
         return {"session_id": session_id, "message": "Chat session created successfully"}
     except Exception as e:
         logging.error(f"Error creating chat session: {str(e)}")
