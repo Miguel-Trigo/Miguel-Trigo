@@ -276,15 +276,10 @@ metadata:
 
 test_plan:
   current_focus:
-    - "Course Curriculum API"
-    - "Sample Lessons API"
-    - "FAQ API"
-    - "Chat Session Management"
-    - "AI-Powered Chatbot with LLM Integration"
     - "Landing Page with Backend Integration"
     - "AI Chatbot Interface with Backend Integration"
   stuck_tasks: []
-  test_all: true
+  test_all: false
   test_priority: "high_first"
 
 agent_communication:
