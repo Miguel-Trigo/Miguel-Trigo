@@ -236,7 +236,7 @@ class BackendTester:
                         data = await response.json()
                         if data.get("session_id") == session_id and "messages" in data:
                             messages = data["messages"]
-                            if len(messages) > 0 and messages[0].get("isBot"):
+                            if len(messages) > 0 and messages[0].get("is_bot"):
                                 self.log_result("GET /chat/session/{id}", True, f"Found {len(messages)} messages with greeting")
                             else:
                                 self.log_result("GET /chat/session/{id}", False, "No greeting message found")
