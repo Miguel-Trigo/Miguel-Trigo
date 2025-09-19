@@ -139,7 +139,7 @@ async def create_faq(faq: FAQCreate, db=Depends(get_database)):
     try:
         collection = await db.get_collection("faqs")
         new_faq = FAQ(**faq.dict())
-        await collection.insert_one(new_faq.dict())
+        await collection.insert_one(new_faq.model_dump())
         return new_faq
     except Exception as e:
         logging.error(f"Error creating FAQ: {str(e)}")
