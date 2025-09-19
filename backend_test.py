@@ -380,12 +380,13 @@ class BackendTester:
         print("\n=== Testing CORS and Headers ===")
         
         try:
-            async with self.session.get(f"{API_BASE_URL}/health") as response:
-                headers = response.headers
+            headers = {'Origin': 'https://ml-course-portal-2.preview.emergentagent.com'}
+            async with self.session.get(f"{API_BASE_URL}/health", headers=headers) as response:
+                response_headers = response.headers
                 
-                # Check for CORS headers
-                if 'access-control-allow-origin' in headers:
-                    self.log_result("CORS headers", True, f"Origin: {headers['access-control-allow-origin']}")
+                # Check for CORS headers (need Origin header to trigger CORS)
+                if 'access-control-allow-origin' in response_headers:
+                    self.log_result("CORS headers", True, f"Origin: {response_headers['access-control-allow-origin']}")
                 else:
                     self.log_result("CORS headers", False, "Missing CORS headers")
                 
