@@ -391,10 +391,10 @@ class BackendTester:
                     self.log_result("CORS headers", False, "Missing CORS headers")
                 
                 # Check content type
-                if 'application/json' in headers.get('content-type', ''):
+                if 'application/json' in response_headers.get('content-type', ''):
                     self.log_result("JSON content type", True, "Correct content-type header")
                 else:
-                    self.log_result("JSON content type", False, f"Content-type: {headers.get('content-type')}")
+                    self.log_result("JSON content type", False, f"Content-type: {response_headers.get('content-type')}")
                     
         except Exception as e:
             self.log_result("CORS and headers test", False, f"Exception: {str(e)}")
