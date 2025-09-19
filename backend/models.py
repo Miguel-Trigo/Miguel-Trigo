@@ -78,7 +78,7 @@ class ChatMessage(BaseModel):
     message_type: str = Field("human", alias="messageType")  # "faq", "ai", "human"
 
     class Config:
-        allow_population_by_field_name = True
+        populate_by_name = True
 
 class ChatSession(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
