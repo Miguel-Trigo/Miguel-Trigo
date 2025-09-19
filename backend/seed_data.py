@@ -217,7 +217,7 @@ async def seed_database():
         lesson_docs = []
         for lesson_data in INITIAL_LESSONS:
             lesson = Lesson(**lesson_data)
-            lesson_docs.append(lesson.dict())
+            lesson_docs.append(lesson.model_dump())
         
         if lesson_docs:
             result = await database.db.lessons.insert_many(lesson_docs)
