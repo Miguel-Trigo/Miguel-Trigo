@@ -242,7 +242,7 @@ async def send_chat_message(request: ChatMessageRequest, db=Depends(get_database
             {
                 "$push": {
                     "messages": {
-                        "$each": [user_message.dict(), bot_message.dict()]
+                        "$each": [user_message.model_dump(), bot_message.model_dump()]
                     }
                 },
                 "$set": {"last_activity": datetime.utcnow()}
