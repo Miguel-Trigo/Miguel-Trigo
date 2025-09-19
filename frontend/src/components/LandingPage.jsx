@@ -1,19 +1,75 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { BookOpen, Play, Users, Clock, MessageCircle, Star, ChevronRight } from 'lucide-react';
 import { Button } from './ui/button';
 import { Card } from './ui/card';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
 import CountdownTimer from './CountdownTimer';
 import Chatbot from './Chatbot';
-import { mockData } from '../data/mock';
+import { courseAPI, faqAPI } from '../services/api';
 
 const LandingPage = () => {
+  const [curriculum, setCurriculum] = useState([]);
+  const [lessons, setLessons] = useState([]);
+  const [faqs, setFaqs] = useState([]);
   const [selectedLesson, setSelectedLesson] = useState(null);
   const [isChatbotOpen, setIsChatbotOpen] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  // Load data on component mount
+  useEffect(() => {
+    const loadData = async () => {
+      try {
+        setLoading(true);
+        const [curriculumData, lessonsData, faqData] = await Promise.all([
+          courseAPI.getCurriculum(),
+          courseAPI.getLessons(),
+          faqAPI.getFAQs()
+        ]);
+        
+        setCurriculum(curriculumData);
+        setLessons(lessonsData);
+        setFaqs(faqData);
+        setError(null);
+      } catch (err) {
+        console.error('Error loading data:', err);
+        setError('Failed to load course data. Please refresh the page.');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadData();
+  }, []);
 
   const handleLessonPreview = (lesson) => {
     setSelectedLesson(lesson);
   };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-white flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-green-500 mx-auto mb-4"></div>
+          <p className="text-gray-600">Loading course content...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="min-h-screen bg-white flex items-center justify-center">
+        <div className="text-center">
+          <div className="text-red-500 mb-4">⚠️</div>
+          <p className="text-gray-600 mb-4">{error}</p>
+          <Button onClick={() => window.location.reload()} className="btn-primary">
+            Retry
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-white">
@@ -90,12 +146,12 @@ const LandingPage = () => {
           </div>
 
           <div className="ai-grid">
-            {mockData.curriculum.map((module, index) => (
-              <Card key={index} className="product-card">
+            {curriculum.map((module, index) => (
+              <Card key={module.id} className="product-card">
                 <div className="flex items-start justify-between mb-4">
                   <div className="flex items-center space-x-3">
                     <div className="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center">
-                      <span className="text-green-600 font-semibold">{index + 1}</span>
+                      <span className="text-green-600 font-semibold">{module.order}</span>
                     </div>
                     <div>
                       <h3 className="heading-3 mb-1">{module.title}</h3>
@@ -138,9 +194,9 @@ const LandingPage = () => {
             {/* Lesson List */}
             <div className="space-y-4">
               <h3 className="heading-3 mb-6">Sample Lessons</h3>
-              {mockData.sampleLessons.map((lesson, index) => (
+              {lessons.map((lesson, index) => (
                 <Card 
-                  key={index}
+                  key={lesson.id}
                   className={`product-card cursor-pointer transition-all ${
                     selectedLesson?.id === lesson.id ? 'ring-2 ring-green-500 bg-green-50' : ''
                   }`}
@@ -223,8 +279,8 @@ const LandingPage = () => {
           </div>
 
           <Accordion type="single" collapsible className="space-y-4">
-            {mockData.faqs.map((faq, index) => (
-              <AccordionItem key={index} value={`item-${index}`} className="border border-gray-200 rounded-lg px-6">
+            {faqs.map((faq, index) => (
+              <AccordionItem key={faq.id} value={`item-${index}`} className="border border-gray-200 rounded-lg px-6">
                 <AccordionTrigger className="text-left font-semibold hover:no-underline">
                   {faq.question}
                 </AccordionTrigger>

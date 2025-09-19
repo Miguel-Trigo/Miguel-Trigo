@@ -2,19 +2,14 @@ import React, { useState, useRef, useEffect } from 'react';
 import { X, Send, MessageCircle, Bot, User } from 'lucide-react';
 import { Card } from './ui/card';
 import { Button } from './ui/button';
-import { mockData } from '../data/mock';
+import { chatAPI } from '../services/api';
 
 const Chatbot = ({ isOpen, onToggle }) => {
-  const [messages, setMessages] = useState([
-    {
-      id: 1,
-      text: "Hi! I'm your AI course assistant. I can help answer questions about our AI & Machine Learning course. What would you like to know?",
-      isBot: true,
-      timestamp: new Date()
-    }
-  ]);
+  const [messages, setMessages] = useState([]);
   const [inputValue, setInputValue] = useState('');
   const [isTyping, setIsTyping] = useState(false);
+  const [sessionId, setSessionId] = useState(null);
+  const [isInitialized, setIsInitialized] = useState(false);
   const messagesEndRef = useRef(null);
 
   const scrollToBottom = () => {
@@ -23,16 +18,42 @@ const Chatbot = ({ isOpen, onToggle }) => {
 
   useEffect(scrollToBottom, [messages]);
 
-  const findFAQResponse = (userMessage) => {
-    const message = userMessage.toLowerCase();
-    
-    for (const faq of mockData.chatbotFAQs) {
-      if (faq.keywords.some(keyword => message.includes(keyword))) {
-        return faq.response;
-      }
+  // Initialize chat session when chatbot opens
+  useEffect(() => {
+    if (isOpen && !isInitialized) {
+      initializeChat();
     }
-    
-    return null;
+  }, [isOpen, isInitialized]);
+
+  const initializeChat = async () => {
+    try {
+      const response = await chatAPI.createSession();
+      setSessionId(response.session_id);
+      
+      // Load chat history
+      const historyResponse = await chatAPI.getHistory(response.session_id);
+      const formattedMessages = historyResponse.messages.map(msg => ({
+        id: Date.now() + Math.random(),
+        text: msg.text,
+        isBot: msg.isBot,
+        timestamp: new Date(msg.timestamp),
+        messageType: msg.messageType
+      }));
+      
+      setMessages(formattedMessages);
+      setIsInitialized(true);
+    } catch (error) {
+      console.error('Error initializing chat:', error);
+      // Fallback message if API fails
+      setMessages([{
+        id: 1,
+        text: "Hi! I'm your AI course assistant. I can help answer questions about our AI & Machine Learning course. What would you like to know?",
+        isBot: true,
+        timestamp: new Date(),
+        messageType: "greeting"
+      }]);
+      setIsInitialized(true);
+    }
   };
 
   const handleSendMessage = async () => {
@@ -42,48 +63,51 @@ const Chatbot = ({ isOpen, onToggle }) => {
       id: Date.now(),
       text: inputValue,
       isBot: false,
-      timestamp: new Date()
+      timestamp: new Date(),
+      messageType: "human"
     };
 
     setMessages(prev => [...prev, userMessage]);
     setInputValue('');
     setIsTyping(true);
 
-    // Simulate typing delay
-    setTimeout(() => {
+    try {
       let botResponse;
       
-      // First try to find a predefined FAQ response
-      const faqResponse = findFAQResponse(inputValue);
-      
-      if (faqResponse) {
-        botResponse = faqResponse;
+      if (sessionId) {
+        // Use backend API
+        botResponse = await chatAPI.sendMessage(sessionId, inputValue);
       } else {
-        // Default responses for common queries
-        const message = inputValue.toLowerCase();
-        if (message.includes('hello') || message.includes('hi')) {
-          botResponse = "Hello! I'm here to help you with any questions about our AI & Machine Learning course. What would you like to know?";
-        } else if (message.includes('curriculum') || message.includes('syllabus')) {
-          botResponse = "Our 12-week curriculum covers Python fundamentals, mathematics for ML, machine learning basics, deep learning, computer vision, and ends with a capstone project. Would you like details about any specific module?";
-        } else if (message.includes('instructor') || message.includes('teacher')) {
-          botResponse = "Our course is taught by industry experts with years of experience in AI and machine learning. You'll have access to instructor support, live Q&A sessions, and a supportive learning community.";
-        } else if (message.includes('start') || message.includes('begin')) {
-          botResponse = "You can start immediately after enrollment! The course is self-paced, so you can begin learning right away. The next live cohort starts on January 15th.";
-        } else {
-          botResponse = "That's a great question! For detailed information about that topic, I'd recommend checking our FAQ section or contacting our support team directly. Is there anything else about the course structure, pricing, or curriculum I can help with?";
-        }
+        // Fallback if no session
+        throw new Error('No session available');
       }
 
       const botMessage = {
         id: Date.now() + 1,
-        text: botResponse,
-        isBot: true,
-        timestamp: new Date()
+        text: botResponse.text,
+        isBot: botResponse.isBot,
+        timestamp: new Date(botResponse.timestamp),
+        messageType: botResponse.messageType
       };
 
       setMessages(prev => [...prev, botMessage]);
+      
+    } catch (error) {
+      console.error('Error sending message:', error);
+      
+      // Fallback response
+      const fallbackMessage = {
+        id: Date.now() + 1,
+        text: "I'm having trouble connecting right now. Please try asking about our course curriculum, pricing, or requirements, and I'll do my best to help!",
+        isBot: true,
+        timestamp: new Date(),
+        messageType: "error"
+      };
+      
+      setMessages(prev => [...prev, fallbackMessage]);
+    } finally {
       setIsTyping(false);
-    }, 1000 + Math.random() * 1000); // Random delay between 1-2 seconds
+    }
   };
 
   const handleKeyPress = (e) => {
@@ -117,7 +141,9 @@ const Chatbot = ({ isOpen, onToggle }) => {
             </div>
             <div>
               <h3 className="font-semibold">Course Assistant</h3>
-              <p className="text-xs opacity-90">Online now</p>
+              <p className="text-xs opacity-90">
+                {sessionId ? 'Online now' : 'Connecting...'}
+              </p>
             </div>
           </div>
           <button
@@ -130,59 +156,72 @@ const Chatbot = ({ isOpen, onToggle }) => {
 
         {/* Messages */}
         <div className="flex-1 overflow-y-auto p-4 space-y-4">
-          {messages.map((message) => (
-            <div
-              key={message.id}
-              className={`flex ${message.isBot ? 'justify-start' : 'justify-end'}`}
-            >
-              <div className={`flex items-start space-x-2 max-w-[80%] ${message.isBot ? '' : 'flex-row-reverse space-x-reverse'}`}>
-                <div className={`w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 ${
-                  message.isBot ? 'bg-green-100' : 'bg-blue-100'
-                }`}>
-                  {message.isBot ? (
-                    <Bot className="h-3 w-3 text-green-600" />
-                  ) : (
-                    <User className="h-3 w-3 text-blue-600" />
-                  )}
-                </div>
-                <div className={`rounded-lg p-3 ${
-                  message.isBot 
-                    ? 'bg-gray-100 text-gray-800' 
-                    : 'bg-green-500 text-white'
-                }`}>
-                  <p className="text-sm">{message.text}</p>
-                  <p className={`text-xs mt-1 ${
-                    message.isBot ? 'text-gray-500' : 'text-green-100'
-                  }`}>
-                    {message.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                  </p>
-                </div>
-              </div>
+          {!isInitialized ? (
+            <div className="flex justify-center items-center h-full">
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-green-500"></div>
             </div>
-          ))}
-          
-          {isTyping && (
-            <div className="flex justify-start">
-              <div className="flex items-start space-x-2 max-w-[80%]">
-                <div className="w-6 h-6 bg-green-100 rounded-full flex items-center justify-center flex-shrink-0">
-                  <Bot className="h-3 w-3 text-green-600" />
-                </div>
-                <div className="bg-gray-100 rounded-lg p-3">
-                  <div className="flex space-x-1">
-                    <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce"></div>
-                    <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '0.1s' }}></div>
-                    <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '0.2s' }}></div>
+          ) : (
+            <>
+              {messages.map((message) => (
+                <div
+                  key={message.id}
+                  className={`flex ${message.isBot ? 'justify-start' : 'justify-end'}`}
+                >
+                  <div className={`flex items-start space-x-2 max-w-[80%] ${message.isBot ? '' : 'flex-row-reverse space-x-reverse'}`}>
+                    <div className={`w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 ${
+                      message.isBot ? 'bg-green-100' : 'bg-blue-100'
+                    }`}>
+                      {message.isBot ? (
+                        <Bot className="h-3 w-3 text-green-600" />
+                      ) : (
+                        <User className="h-3 w-3 text-blue-600" />
+                      )}
+                    </div>
+                    <div className={`rounded-lg p-3 ${
+                      message.isBot 
+                        ? 'bg-gray-100 text-gray-800' 
+                        : 'bg-green-500 text-white'
+                    }`}>
+                      <p className="text-sm">{message.text}</p>
+                      <p className={`text-xs mt-1 ${
+                        message.isBot ? 'text-gray-500' : 'text-green-100'
+                      }`}>
+                        {message.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                      </p>
+                      {message.messageType === 'ai' && (
+                        <div className="text-xs mt-1 opacity-70">
+                          ✨ AI-powered
+                        </div>
+                      )}
+                    </div>
                   </div>
                 </div>
-              </div>
-            </div>
+              ))}
+              
+              {isTyping && (
+                <div className="flex justify-start">
+                  <div className="flex items-start space-x-2 max-w-[80%]">
+                    <div className="w-6 h-6 bg-green-100 rounded-full flex items-center justify-center flex-shrink-0">
+                      <Bot className="h-3 w-3 text-green-600" />
+                    </div>
+                    <div className="bg-gray-100 rounded-lg p-3">
+                      <div className="flex space-x-1">
+                        <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce"></div>
+                        <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '0.1s' }}></div>
+                        <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '0.2s' }}></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+              
+              <div ref={messagesEndRef} />
+            </>
           )}
-          
-          <div ref={messagesEndRef} />
         </div>
 
         {/* Quick Questions */}
-        {messages.length === 1 && (
+        {messages.length <= 1 && isInitialized && (
           <div className="px-4 pb-2">
             <p className="text-xs text-gray-500 mb-2">Quick questions:</p>
             <div className="flex flex-wrap gap-2">
@@ -209,11 +248,11 @@ const Chatbot = ({ isOpen, onToggle }) => {
               onKeyPress={handleKeyPress}
               placeholder="Ask about the course..."
               className="flex-1 border border-gray-300 rounded-full px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
-              disabled={isTyping}
+              disabled={isTyping || !isInitialized}
             />
             <Button
               onClick={handleSendMessage}
-              disabled={!inputValue.trim() || isTyping}
+              disabled={!inputValue.trim() || isTyping || !isInitialized}
               className="w-10 h-10 rounded-full bg-green-500 hover:bg-green-600 text-white flex items-center justify-center p-0"
             >
               <Send className="h-4 w-4" />
