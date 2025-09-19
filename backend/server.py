@@ -183,7 +183,7 @@ async def get_chat_history(session_id: str, db=Depends(get_database)):
         chat_session = ChatSession(**session)
         return {
             "session_id": session_id,
-            "messages": [msg.dict() for msg in chat_session.messages],
+            "messages": [msg.model_dump() for msg in chat_session.messages],
             "created_at": chat_session.created_at,
             "last_activity": chat_session.last_activity
         }
