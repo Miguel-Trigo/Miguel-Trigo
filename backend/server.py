@@ -103,7 +103,7 @@ async def create_lesson(lesson: LessonCreate, db=Depends(get_database)):
     try:
         collection = await db.get_collection("lessons")
         new_lesson = Lesson(**lesson.dict())
-        await collection.insert_one(new_lesson.dict())
+        await collection.insert_one(new_lesson.model_dump())
         return new_lesson
     except Exception as e:
         logging.error(f"Error creating lesson: {str(e)}")
