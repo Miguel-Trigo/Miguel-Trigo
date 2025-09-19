@@ -94,7 +94,7 @@ class ChatSessionCreate(BaseModel):
     session_id: str = Field(alias="sessionId")
 
     class Config:
-        allow_population_by_field_name = True
+        populate_by_name = True
 
 class ChatMessageRequest(BaseModel):
     session_id: str = Field(alias="sessionId")
